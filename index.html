@@ -81,6 +81,10 @@
       color: #fde047;
     }
 
+    .indicador-nivel {
+      color: #38bdf8;
+    }
+
     .indicador-vidas {
       color: #fb7185;
     }
@@ -222,6 +226,9 @@
           <span>★</span>
           <span id="hud-puntuacion">0 / 100</span>
         </div>
+        <div class="indicador indicador-nivel">
+          <span id="hud-nivel">Nivel 1</span>
+        </div>
         <div class="indicador indicador-vidas">
           <span id="hud-corazones">♥♥♥</span>
           <span id="hud-vidas">(3)</span>
@@ -260,11 +267,15 @@
       const PUNTOS_POR_ESTRELLA = 10;
       const META_PUNTOS = 100;
       const VIDAS_INICIALES = 3;
+      const PUNTOS_POR_NIVEL = 30;
+      const INCREMENTO_PX_POR_FRAME = 1;
+      const FPS_BASE = 60;
 
       // Referencias al DOM
       const canvas = document.getElementById("canvas-juego");
       const ctx = canvas.getContext("2d");
       const hudPuntuacion = document.getElementById("hud-puntuacion");
+      const hudNivel = document.getElementById("hud-nivel");
       const hudCorazones = document.getElementById("hud-corazones");
       const hudVidas = document.getElementById("hud-vidas");
       const pantallaFinal = document.getElementById("pantalla-final");
@@ -282,6 +293,7 @@
       // Estado global del juego
       let estado = "jugando"; // "jugando" | "victoria" | "derrota"
       let puntuacion = 0;
+      let nivel = 1;
       let vidas = VIDAS_INICIALES;
       let animacionId = null;
       let ultimoTiempo = 0;
@@ -389,6 +401,7 @@
       // Actualiza los contadores del HUD
       function actualizarHUD() {
         hudPuntuacion.textContent = `${puntuacion} / ${META_PUNTOS}`;
+        hudNivel.textContent = `Nivel ${nivel}`;
         const corazonesActivos = "♥".repeat(Math.max(0, vidas));
         const corazonesVacios = "♡".repeat(Math.max(0, VIDAS_INICIALES - vidas));
         hudCorazones.textContent = corazonesActivos + corazonesVacios;
@@ -404,14 +417,13 @@
         const radio = esEstrella ? 15 : 15 + Math.random() * 7;
         const margen = radio + 12;
         const x = margen + Math.random() * (ANCHO - margen * 2);
-        const factorDificultad = 1 + (puntuacion / META_PUNTOS) * 0.38;
 
         const objeto = {
           tipo: esEstrella ? "estrella" : "meteorito",
           x,
           y: -radio - 6,
           radio,
-          velocidad: (esEstrella ? 135 + Math.random() * 60 : 155 + Math.random() * 85) * factorDificultad,
+          velocidad: esEstrella ? 135 + Math.random() * 60 : 155 + Math.random() * 85,
           angulo: Math.random() * Math.PI * 2,
           velocidadRotacion: (Math.random() - 0.5) * (esEstrella ? 3.2 : 4.2),
           vertices: []
@@ -498,6 +510,7 @@
 
         estado = "jugando";
         puntuacion = 0;
+        nivel = 1;
         vidas = VIDAS_INICIALES;
         objetos = [];
         particulas = [];
@@ -568,10 +581,16 @@
           temporizadorSpawn = intervaloSpawn;
         }
 
+        // Aumento de velocidad de meteoritos: +1 px/frame por cada nivel adicional
+        const velocidadExtraMeteorito = (nivel - 1) * INCREMENTO_PX_POR_FRAME * FPS_BASE;
+
         // Actualización de objetos que caen y detección de colisiones
         for (let i = objetos.length - 1; i >= 0; i--) {
           const obj = objetos[i];
-          obj.y += obj.velocidad * dt;
+          const velocidadActual = obj.tipo === "meteorito"
+            ? obj.velocidad + velocidadExtraMeteorito
+            : obj.velocidad;
+          obj.y += velocidadActual * dt;
           obj.angulo += obj.velocidadRotacion * dt;
 
           // Eliminar si salió por la parte inferior
@@ -588,6 +607,7 @@
           if (distX * distX + distY * distY <= radioSuma * radioSuma) {
             if (obj.tipo === "estrella") {
               puntuacion += PUNTOS_POR_ESTRELLA;
+              nivel = Math.floor(puntuacion / PUNTOS_POR_NIVEL) + 1;
               objetos.splice(i, 1);
               crearParticulas(obj.x, obj.y, ["#fde047", "#f59e0b", "#ffffff"], 14);
               crearTextoFlotante(obj.x, obj.y - 10, "+10", "#fde047");
