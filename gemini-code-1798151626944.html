@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recolector Estelar</title>
+  <style>
+    /* Estilos generales y centrado en pantalla */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #131b3a 0%, #070a17 70%, #03040a 100%);
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 16px;
+      user-select: none;
+    }
+
+    /* Contenedor tipo máquina arcade */
+    .arcade-contenedor {
+      width: 100%;
+      max-width: 632px;
+      background: #0d1326;
+      border: 2px solid #26355d;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 24px rgba(56, 189, 248, 0.12);
+    }
+
+    /* Barra superior de estado (HUD) */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      background: #080d1d;
+      border: 1px solid #1e2c50;
+      border-radius: 10px;
+    }
+
+    .titulo-juego {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fbbf24;
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+    }
+
+    .marcadores {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .indicador {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: #111a33;
+      border: 1px solid #24345c;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .indicador-puntos {
+      color: #fde047;
+    }
+
+    .indicador-vidas {
+      color: #fb7185;
+    }
+
+    /* Marco del canvas y pantalla superpuesta */
+    .escenario {
+      position: relative;
+      width: 600px;
+      max-width: 100%;
+      aspect-ratio: 4 / 3;
+      margin: 0 auto;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #2a3c6b;
+      background: #050814;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Pantalla final de victoria o derrota */
+    .pantalla-final {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: rgba(5, 8, 20, 0.86);
+      backdrop-filter: blur(4px);
+    }
+
+    .pantalla-final.visible {
+      display: flex;
+    }
+
+    .pantalla-final h2 {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .pantalla-final.victoria h2 {
+      color: #facc15;
+      text-shadow: 0 0 16px rgba(250, 204, 21, 0.5);
+    }
+
+    .pantalla-final.derrota h2 {
+      color: #f43f5e;
+      text-shadow: 0 0 16px rgba(244, 63, 94, 0.5);
+    }
+
+    .mensaje-final {
+      font-size: 1rem;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    .puntuacion-final {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #38bdf8;
+      padding: 8px 18px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      border-radius: 999px;
+      margin-bottom: 22px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .boton-reiniciar {
+      padding: 12px 26px;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #080d1d;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .boton-reiniciar:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .boton-reiniciar:active {
+      transform: translateY(1px);
+    }
+
+    .atajo-enter {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    /* Barra de controles inferior */
+    .controles-info {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      padding: 0 4px;
+    }
+
+    .tecla {
+      display: inline-block;
+      padding: 1px 6px;
+      background: #16213e;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="arcade-contenedor">
+    <!-- HUD siempre visible -->
+    <header class="hud">
+      <div class="titulo-juego">Recolector Estelar</div>
+      <div class="marcadores">
+        <div class="indicador indicador-puntos">
+          <span>★</span>
+          <span id="hud-puntuacion">0 / 100</span>
+        </div>
+        <div class="indicador indicador-vidas">
+          <span id="hud-corazones">♥♥♥</span>
+          <span id="hud-vidas">(3)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Área principal de juego (600x450 px) -->
+    <section class="escenario" aria-label="Área de juego Recolector Estelar">
+      <canvas id="canvas-juego" width="600" height="450"></canvas>
+
+      <!-- Pantalla de victoria o derrota -->
+      <div id="pantalla-final" class="pantalla-final" role="dialog" aria-modal="true" aria-live="polite">
+        <h2 id="titulo-final">¡Victoria!</h2>
+        <p id="mensaje-final" class="mensaje-final">Has recolectado todas las estrellas.</p>
+        <div id="puntuacion-final" class="puntuacion-final">Puntuación final: 0</div>
+        <button id="boton-reiniciar" class="boton-reiniciar" type="button">Jugar de nuevo</button>
+        <p class="atajo-enter">También puedes pulsar <span class="tecla">Enter</span> para reiniciar</p>
+      </div>
+    </section>
+
+    <!-- Guía rápida de controles -->
+    <footer class="controles-info">
+      <span>Mover: <span class="tecla">←</span> <span class="tecla">↑</span> <span class="tecla">↓</span> <span class="tecla">→</span> o <span class="tecla">W</span> <span class="tecla">A</span> <span class="tecla">S</span> <span class="tecla">D</span></span>
+      <span>★ Estrella: +10 pts &nbsp;|&nbsp; ● Meteorito: -1 vida</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Configuración base del juego (dimensiones lógicas de 600x450 px)
+      const ANCHO = 600;
+      const ALTO = 450;
+      const PUNTOS_POR_ESTRELLA = 10;
+      const META_PUNTOS = 100;
+      const VIDAS_INICIALES = 3;
+
+      // Referencias al DOM
+      const canvas = document.getElementById("canvas-juego");
+      const ctx = canvas.getContext("2d");
+      const hudPuntuacion = document.getElementById("hud-puntuacion");
+      const hudCorazones = document.getElementById("hud-corazones");
+      const hudVidas = document.getElementById("hud-vidas");
+      const pantallaFinal = document.getElementById("pantalla-final");
+      const tituloFinal = document.getElementById("titulo-final");
+      const mensajeFinal = document.getElementById("mensaje-final");
+      const puntuacionFinal = document.getElementById("puntuacion-final");
+      const botonReiniciar = document.getElementById("boton-reiniciar");
+
+      // Ajuste de densidad de píxeles para máxima nitidez
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = ANCHO * dpr;
+      canvas.height = ALTO * dpr;
+      ctx.scale(dpr, dpr);
+
+      // Estado global del juego
+      let estado = "jugando"; // "jugando" | "victoria" | "derrota"
+      let puntuacion = 0;
+      let vidas = VIDAS_INICIALES;
+      let animacionId = null;
+      let ultimoTiempo = 0;
+      let tiempoTotal = 0;
+      let temporizadorSpawn = 0;
+      let meteoritosSeguidos = 0;
+      let sacudidaTiempo = 0;
+
+      // Entidades activas
+      let objetos = [];
+      let particulas = [];
+      let textosFlotantes = [];
+      let estrellasFondo = [];
+
+      // Estado de teclas presionadas
+      const teclas = {
+        izquierda: false,
+        derecha: false,
+        arriba: false,
+        abajo: false
+      };
+
+      // Propiedades de la nave espacial
+      const nave = {
+        x: ANCHO / 2,
+        y: ALTO - 50,
+        ancho: 40,
+        alto: 44,
+        radioColision: 15,
+        velocidad: 320,
+        invulnerable: 0
+      };
+
+      // Generador sencillo de efectos de sonido con Web Audio API (sin archivos externos)
+      let audioCtx = null;
+
+      function reproducirSonido(tipo) {
+        try {
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return;
+          if (!audioCtx) audioCtx = new AudioCtor();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+
+          const ahora = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const ganancia = audioCtx.createGain();
+          osc.connect(ganancia);
+          ganancia.connect(audioCtx.destination);
+
+          if (tipo === "estrella") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(580, ahora);
+            osc.frequency.exponentialRampToValueAtTime(980, ahora + 0.11);
+            ganancia.gain.setValueAtTime(0.1, ahora);
+            ganancia.gain.exponentialRampToValueAtTime(0.001, ahora + 0.13);
+            osc.start(ahora);
+            osc.stop(ahora + 0.13);
+          } else if (tipo === "golpe") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(170, ahora);
+            osc.frequency.exponentialRampToValueAtTime(55, ahora + 0.22);
+            ganancia.gain.setValueAtTime(0.14, ahora);
+            ganancia.gain.exponentialRampToValueAtTime(0.001, ahora + 0.24);
+            osc.start(ahora);
+            osc.stop(ahora + 0.24);
+          } else if (tipo === "victoria") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523.25, ahora);
+            osc.frequency.setValueAtTime(659.25, ahora + 0.1);
+            osc.frequency.setValueAtTime(783.99, ahora + 0.2);
+            osc.frequency.setValueAtTime(1046.5, ahora + 0.3);
+            ganancia.gain.setValueAtTime(0.12, ahora);
+            ganancia.gain.exponentialRampToValueAtTime(0.001, ahora + 0.5);
+            osc.start(ahora);
+            osc.stop(ahora + 0.5);
+          } else if (tipo === "derrota") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(280, ahora);
+            osc.frequency.exponentialRampToValueAtTime(90, ahora + 0.42);
+            ganancia.gain.setValueAtTime(0.12, ahora);
+            ganancia.gain.exponentialRampToValueAtTime(0.001, ahora + 0.45);
+            osc.start(ahora);
+            osc.stop(ahora + 0.45);
+          }
+        } catch (_err) {
+          // Ignorar silenciosamente si el navegador restringe el audio
+        }
+      }
+
+      // Inicializa el fondo estrellado con efecto de profundidad
+      function crearFondoEstrellas() {
+        estrellasFondo = [];
+        for (let i = 0; i < 65; i++) {
+          estrellasFondo.push({
+            x: Math.random() * ANCHO,
+            y: Math.random() * ALTO,
+            radio: 0.7 + Math.random() * 1.5,
+            velocidad: 18 + Math.random() * 48,
+            brillo: 0.35 + Math.random() * 0.65,
+            fase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Actualiza los contadores del HUD
+      function actualizarHUD() {
+        hudPuntuacion.textContent = `${puntuacion} / ${META_PUNTOS}`;
+        const corazonesActivos = "♥".repeat(Math.max(0, vidas));
+        const corazonesVacios = "♡".repeat(Math.max(0, VIDAS_INICIALES - vidas));
+        hudCorazones.textContent = corazonesActivos + corazonesVacios;
+        hudVidas.textContent = `(${vidas})`;
+      }
+
+      // Genera un objeto que cae desde la parte superior (estrella dorada o meteorito rojo)
+      function generarObjeto() {
+        // Garantiza que aparezcan estrellas regularmente
+        const esEstrella = meteoritosSeguidos >= 3 ? true : Math.random() < 0.44;
+        meteoritosSeguidos = esEstrella ? 0 : meteoritosSeguidos + 1;
+
+        const radio = esEstrella ? 15 : 15 + Math.random() * 7;
+        const margen = radio + 12;
+        const x = margen + Math.random() * (ANCHO - margen * 2);
+        const factorDificultad = 1 + (puntuacion / META_PUNTOS) * 0.38;
+
+        const objeto = {
+          tipo: esEstrella ? "estrella" : "meteorito",
+          x,
+          y: -radio - 6,
+          radio,
+          velocidad: (esEstrella ? 135 + Math.random() * 60 : 155 + Math.random() * 85) * factorDificultad,
+          angulo: Math.random() * Math.PI * 2,
+          velocidadRotacion: (Math.random() - 0.5) * (esEstrella ? 3.2 : 4.2),
+          vertices: []
+        };
+
+        // Forma poligonal irregular para cada meteorito
+        if (!esEstrella) {
+          const lados = 9;
+          for (let i = 0; i < lados; i++) {
+            const ang = (i / lados) * Math.PI * 2;
+            const variacion = 0.76 + Math.random() * 0.32;
+            objeto.vertices.push({
+              x: Math.cos(ang) * radio * variacion,
+              y: Math.sin(ang) * radio * variacion
+            });
+          }
+        }
+
+        objetos.push(objeto);
+      }
+
+      // Crea una explosión de partículas visuales
+      function crearParticulas(x, y, colores, cantidad) {
+        for (let i = 0; i < cantidad; i++) {
+          const angulo = Math.random() * Math.PI * 2;
+          const velocidad = 45 + Math.random() * 140;
+          particulas.push({
+            x,
+            y,
+            vx: Math.cos(angulo) * velocidad,
+            vy: Math.sin(angulo) * velocidad,
+            radio: 2 + Math.random() * 3,
+            vida: 0.35 + Math.random() * 0.3,
+            vidaMax: 0.65,
+            color: colores[Math.floor(Math.random() * colores.length)]
+          });
+        }
+      }
+
+      // Crea un texto flotante breve (+10 o -1 vida)
+      function crearTextoFlotante(x, y, texto, color) {
+        textosFlotantes.push({
+          x,
+          y,
+          texto,
+          color,
+          vida: 0.75,
+          vidaMax: 0.75
+        });
+      }
+
+      // Detiene el juego y muestra la pantalla de victoria o derrota
+      function finalizarJuego(tipoFinal) {
+        estado = tipoFinal;
+
+        if (animacionId !== null) {
+          cancelAnimationFrame(animacionId);
+          animacionId = null;
+        }
+
+        pantallaFinal.classList.remove("victoria", "derrota");
+        pantallaFinal.classList.add("visible", tipoFinal);
+
+        if (tipoFinal === "victoria") {
+          tituloFinal.textContent = "¡Victoria Estelar!";
+          mensajeFinal.textContent = "Alcanzaste los 100 puntos y completaste la misión.";
+          reproducirSonido("victoria");
+        } else {
+          tituloFinal.textContent = "Misión Fallida";
+          mensajeFinal.textContent = "Te quedaste sin vidas al esquivar los meteoritos.";
+          reproducirSonido("derrota");
+        }
+
+        puntuacionFinal.textContent = `Puntuación final: ${puntuacion}`;
+        dibujar();
+      }
+
+      // Reinicia completamente todas las variables y reanuda la partida
+      function reiniciarJuego() {
+        if (animacionId !== null) {
+          cancelAnimationFrame(animacionId);
+          animacionId = null;
+        }
+
+        estado = "jugando";
+        puntuacion = 0;
+        vidas = VIDAS_INICIALES;
+        objetos = [];
+        particulas = [];
+        textosFlotantes = [];
+        temporizadorSpawn = 0.25;
+        meteoritosSeguidos = 0;
+        sacudidaTiempo = 0;
+
+        nave.x = ANCHO / 2;
+        nave.y = ALTO - 50;
+        nave.invulnerable = 0;
+
+        pantallaFinal.classList.remove("visible", "victoria", "derrota");
+        actualizarHUD();
+
+        ultimoTiempo = performance.now();
+        animacionId = requestAnimationFrame(bucleJuego);
+      }
+
+      // Actualiza toda la lógica de movimiento, generación y colisiones
+      function actualizar(dt) {
+        tiempoTotal += dt;
+
+        // Fondo estrellado en movimiento
+        for (const estrella of estrellasFondo) {
+          estrella.y += estrella.velocidad * dt;
+          if (estrella.y > ALTO + 2) {
+            estrella.y = -2;
+            estrella.x = Math.random() * ANCHO;
+          }
+        }
+
+        // Reducción de temporizadores visuales
+        if (nave.invulnerable > 0) {
+          nave.invulnerable = Math.max(0, nave.invulnerable - dt);
+        }
+        if (sacudidaTiempo > 0) {
+          sacudidaTiempo = Math.max(0, sacudidaTiempo - dt);
+        }
+
+        // Movimiento de la nave con normalización diagonal
+        let dx = 0;
+        let dy = 0;
+        if (teclas.izquierda) dx -= 1;
+        if (teclas.derecha) dx += 1;
+        if (teclas.arriba) dy -= 1;
+        if (teclas.abajo) dy += 1;
+
+        if (dx !== 0 && dy !== 0) {
+          dx *= Math.SQRT1_2;
+          dy *= Math.SQRT1_2;
+        }
+
+        nave.x += dx * nave.velocidad * dt;
+        nave.y += dy * nave.velocidad * dt;
+
+        // Límite estricto dentro de los bordes del área de juego (600x450)
+        const mitadAncho = nave.ancho / 2;
+        const mitadAlto = nave.alto / 2;
+        nave.x = Math.max(mitadAncho, Math.min(ANCHO - mitadAncho, nave.x));
+        nave.y = Math.max(mitadAlto, Math.min(ALTO - mitadAlto, nave.y));
+
+        // Generación progresiva de estrellas y meteoritos
+        const intervaloSpawn = Math.max(0.44, 0.72 - (puntuacion / META_PUNTOS) * 0.24);
+        temporizadorSpawn -= dt;
+        if (temporizadorSpawn <= 0) {
+          generarObjeto();
+          temporizadorSpawn = intervaloSpawn;
+        }
+
+        // Actualización de objetos que caen y detección de colisiones
+        for (let i = objetos.length - 1; i >= 0; i--) {
+          const obj = objetos[i];
+          obj.y += obj.velocidad * dt;
+          obj.angulo += obj.velocidadRotacion * dt;
+
+          // Eliminar si salió por la parte inferior
+          if (obj.y - obj.radio > ALTO + 10) {
+            objetos.splice(i, 1);
+            continue;
+          }
+
+          // Colisión circular entre nave y objeto
+          const distX = nave.x - obj.x;
+          const distY = nave.y - obj.y;
+          const radioSuma = nave.radioColision + obj.radio * (obj.tipo === "estrella" ? 1.05 : 0.85);
+
+          if (distX * distX + distY * distY <= radioSuma * radioSuma) {
+            if (obj.tipo === "estrella") {
+              puntuacion += PUNTOS_POR_ESTRELLA;
+              objetos.splice(i, 1);
+              crearParticulas(obj.x, obj.y, ["#fde047", "#f59e0b", "#ffffff"], 14);
+              crearTextoFlotante(obj.x, obj.y - 10, "+10", "#fde047");
+              actualizarHUD();
+
+              if (puntuacion >= META_PUNTOS) {
+                finalizarJuego("victoria");
+                return;
+              }
+              reproducirSonido("estrella");
+            } else if (nave.invulnerable <= 0) {
+              vidas = Math.max(0, vidas - 1);
+              nave.invulnerable = 0.55;
+              sacudidaTiempo = 0.2;
+              objetos.splice(i, 1);
+              crearParticulas(obj.x, obj.y, ["#f43f5e", "#fb923c", "#fde047"], 18);
+              crearTextoFlotante(nave.x, nave.y - 24, "-1 vida", "#fb7185");
+              actualizarHUD();
+
+              if (vidas <= 0) {
+                finalizarJuego("derrota");
+                return;
+              }
+              reproducirSonido("golpe");
+            }
+          }
+        }
+
+        // Actualización de partículas
+        for (let i = particulas.length - 1; i >= 0; i--) {
+          const p = particulas[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vida -= dt;
+          if (p.vida <= 0) {
+            particulas.splice(i, 1);
+          }
+        }
+
+        // Actualización de textos flotantes
+        for (let i = textosFlotantes.length - 1; i >= 0; i--) {
+          const t = textosFlotantes[i];
+          t.y -= 38 * dt;
+          t.vida -= dt;
+          if (t.vida <= 0) {
+            textosFlotantes.splice(i, 1);
+          }
+        }
+      }
+
+      // Dibuja la nave espacial centrada en (nave.x, nave.y)
+      function dibujarNave() {
+        // Parpadeo breve durante la invulnerabilidad tras recibir daño
+        if (nave.invulnerable > 0 && Math.floor(nave.invulnerable * 20) % 2 === 0) {
+          return;
+        }
+
+        ctx.save();
+        ctx.translate(nave.x, nave.y);
+
+        // Llama del propulsor (contenida estrictamente dentro de nave.alto / 2 = 22)
+        const largoLlama = (teclas.arriba ? 10 : 7) + Math.sin(tiempoTotal * 35) * 2;
+        ctx.beginPath();
+        ctx.moveTo(-6, 12);
+        ctx.lineTo(0, 12 + largoLlama);
+        ctx.lineTo(6, 12);
+        ctx.closePath();
+        ctx.fillStyle = "#f97316";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-3, 12);
+        ctx.lineTo(0, 12 + largoLlama * 0.65);
+        ctx.lineTo(3, 12);
+        ctx.closePath();
+        ctx.fillStyle = "#fef08a";
+        ctx.fill();
+
+        // Alas laterales
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(20, 14);
+        ctx.lineTo(10, 14);
+        ctx.lineTo(7, 8);
+        ctx.lineTo(-7, 8);
+        ctx.lineTo(-10, 14);
+        ctx.lineTo(-20, 14);
+        ctx.closePath();
+        ctx.fillStyle = "#0284c7";
+        ctx.fill();
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Fuselaje central
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(10, 4);
+        ctx.lineTo(7, 15);
+        ctx.lineTo(-7, 15);
+        ctx.lineTo(-10, 4);
+        ctx.closePath();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fill();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Cabina de cristal
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 4.5, 7, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(-1.2, -6, 1.5, 2.8, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Dibuja una estrella dorada de 5 puntas
+      function dibujarEstrella(obj) {
+        ctx.save();
+        ctx.translate(obj.x, obj.y);
+        ctx.rotate(obj.angulo);
+
+        // Resplandor suave
+        const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, obj.radio * 1.45);
+        halo.addColorStop(0, "rgba(253, 224, 71, 0.45)");
+        halo.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, obj.radio * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Silueta de la estrella
+        const puntas = 5;
+        const radioExt = obj.radio;
+        const radioInt = obj.radio * 0.46;
+        ctx.beginPath();
+        for (let i = 0; i < puntas * 2; i++) {
+          const r = i % 2 === 0 ? radioExt : radioInt;
+          const ang = (i * Math.PI) / puntas - Math.PI / 2;
+          const px = Math.cos(ang) * r;
+          const py = Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Dibuja un meteorito rojo irregular con cráteres
+      function dibujarMeteorito(obj) {
+        ctx.save();
+        ctx.translate(obj.x, obj.y);
+        ctx.rotate(obj.angulo);
+
+        // Halo rojizo de peligro
+        const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, obj.radio * 1.35);
+        halo.addColorStop(0, "rgba(244, 63, 94, 0.35)");
+        halo.addColorStop(1, "rgba(244, 63, 94, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, obj.radio * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cuerpo rocoso
+        ctx.beginPath();
+        obj.vertices.forEach((v, idx) => {
+          if (idx === 0) ctx.moveTo(v.x, v.y);
+          else ctx.lineTo(v.x, v.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = "#dc2626";
+        ctx.fill();
+        ctx.strokeStyle = "#fb7185";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Cráteres decorativos
+        ctx.fillStyle = "#991b1b";
+        ctx.beginPath();
+        ctx.arc(-obj.radio * 0.25, -obj.radio * 0.15, obj.radio * 0.22, 0, Math.PI * 2);
+        ctx.arc(obj.radio * 0.28, obj.radio * 0.2, obj.radio * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Renderiza un fotograma completo
+      function dibujar() {
+        ctx.save();
+
+        // Efecto ligero de sacudida al recibir daño
+        if (sacudidaTiempo > 0) {
+          const intensidad = (sacudidaTiempo / 0.2) * 5;
+          ctx.translate((Math.random() - 0.5) * intensidad, (Math.random() - 0.5) * intensidad);
+        }
+
+        // Fondo espacial
+        const fondoGrad = ctx.createLinearGradient(0, 0, 0, ALTO);
+        fondoGrad.addColorStop(0, "#05091a");
+        fondoGrad.addColorStop(1, "#0b132b");
+        ctx.fillStyle = fondoGrad;
+        ctx.fillRect(0, 0, ANCHO, ALTO);
+
+        // Estrellas del fondo
+        for (const e of estrellasFondo) {
+          const parpadeo = 0.65 + 0.35 * Math.sin(tiempoTotal * 3 + e.fase);
+          ctx.fillStyle = `rgba(226, 232, 240, ${(e.brillo * parpadeo).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.radio, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Objetos que caen
+        for (const obj of objetos) {
+          if (obj.tipo === "estrella") {
+            dibujarEstrella(obj);
+          } else {
+            dibujarMeteorito(obj);
+          }
+        }
+
+        // Nave espacial
+        dibujarNave();
+
+        // Partículas
+        for (const p of particulas) {
+          ctx.globalAlpha = Math.max(0, p.vida / p.vidaMax);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radio, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Textos flotantes (+10 / -1 vida)
+        ctx.font = "bold 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        for (const t of textosFlotantes) {
+          ctx.globalAlpha = Math.max(0, t.vida / t.vidaMax);
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.texto, t.x, t.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // Bucle principal de animación con delta time limitado
+      function bucleJuego(tiempoActual) {
+        if (estado !== "jugando") return;
+
+        const dt = Math.min((tiempoActual - ultimoTiempo) / 1000, 0.05);
+        ultimoTiempo = tiempoActual;
+
+        actualizar(dt);
+        if (estado === "jugando") {
+          dibujar();
+          animacionId = requestAnimationFrame(bucleJuego);
+        }
+      }
+
+      // Gestión de teclado (Flechas, WASD y Enter para reiniciar)
+      function actualizarTecla(evento, presionada) {
+        const clave = evento.key.toLowerCase();
+
+        if (["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(clave)) {
+          evento.preventDefault();
+        }
+
+        if (clave === "arrowleft" || clave === "a") teclas.izquierda = presionada;
+        if (clave === "arrowright" || clave === "d") teclas.derecha = presionada;
+        if (clave === "arrowup" || clave === "w") teclas.arriba = presionada;
+        if (clave === "arrowdown" || clave === "s") teclas.abajo = presionada;
+
+        if (presionada && evento.key === "Enter" && estado !== "jugando") {
+          evento.preventDefault();
+          reiniciarJuego();
+        }
+      }
+
+      window.addEventListener("keydown", (e) => actualizarTecla(e, true));
+      window.addEventListener("keyup", (e) => actualizarTecla(e, false));
+
+      // Evita que la nave quede bloqueada si la ventana pierde el foco
+      window.addEventListener("blur", () => {
+        teclas.izquierda = false;
+        teclas.derecha = false;
+        teclas.arriba = false;
+        teclas.abajo = false;
+      });
+
+      botonReiniciar.addEventListener("click", reiniciarJuego);
+
+      // Arranque inicial del juego
+      crearFondoEstrellas();
+      reiniciarJuego();
+    })();
+  </script>
+</body>
+</html>
