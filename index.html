@@ -268,8 +268,8 @@
       const META_PUNTOS = 100;
       const VIDAS_INICIALES = 3;
       const PUNTOS_POR_NIVEL = 30;
-      const INCREMENTO_PX_POR_FRAME = 1;
-      const FPS_BASE = 60;
+      const INCREMENTO_METEORITO_PX_FRAME = 1;
+      const FPS_REFERENCIA = 60;
 
       // Referencias al DOM
       const canvas = document.getElementById("canvas-juego");
@@ -581,16 +581,14 @@
           temporizadorSpawn = intervaloSpawn;
         }
 
-        // Aumento de velocidad de meteoritos: +1 px/frame por cada nivel adicional
-        const velocidadExtraMeteorito = (nivel - 1) * INCREMENTO_PX_POR_FRAME * FPS_BASE;
-
         // Actualización de objetos que caen y detección de colisiones
         for (let i = objetos.length - 1; i >= 0; i--) {
           const obj = objetos[i];
-          const velocidadActual = obj.tipo === "meteorito"
-            ? obj.velocidad + velocidadExtraMeteorito
-            : obj.velocidad;
-          obj.y += velocidadActual * dt;
+          // Aumento progresivo de +1 px por frame para meteoritos cada 30 puntos
+          const incrementoMeteorito = obj.tipo === "meteorito"
+            ? (nivel - 1) * INCREMENTO_METEORITO_PX_FRAME * FPS_REFERENCIA
+            : 0;
+          obj.y += (obj.velocidad + incrementoMeteorito) * dt;
           obj.angulo += obj.velocidadRotacion * dt;
 
           // Eliminar si salió por la parte inferior
